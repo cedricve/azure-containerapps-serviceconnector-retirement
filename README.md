@@ -1,6 +1,6 @@
 # DIY Service Connector for Azure Container Apps
 
-> **Azure Service Connector Retirement**: This repository provides a production-ready blueprint for implementing the same functionality that Azure Service Connector provided, but using Infrastructure as Code (IaC) and manual identity management.
+> **Azure Service Connector Retirement**: This repository provides a non-production-ready blueprint for implementing the same functionality that Azure Service Connector provided, but using Infrastructure as Code (IaC) and manual identity management.
 >
 > Related: [microsoft/azure-container-apps#1566 - Service Connector retirement discussion](https://github.com/microsoft/azure-container-apps/issues/1566)
 
