@@ -136,6 +136,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "00000000
 
 **In your code**, acquire a token and use it as the password:
 
+**Node.js (TypeScript):**
+
 ```typescript
 import { DefaultAzureCredential } from "@azure/identity";
 import { Client } from "pg";
@@ -154,9 +156,41 @@ const client = new Client({
 });
 ```
 
+**Java (Spring Boot):**
+
+```java
+import com.azure.core.credential.TokenCredential;
+import com.azure.core.credential.TokenRequestContext;
+import com.azure.identity.DefaultAzureCredentialBuilder;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
+// Scope for Azure Database for PostgreSQL
+private static final String POSTGRES_SCOPE = "https://ossrdbms-aad.database.windows.net/.default";
+
+TokenCredential credential = new DefaultAzureCredentialBuilder().build();
+
+// Acquire token
+String token = credential.getToken(new TokenRequestContext()
+        .addScopes(POSTGRES_SCOPE)).block().getToken();
+
+// Configure HikariCP DataSource
+HikariConfig config = new HikariConfig();
+config.setJdbcUrl("jdbc:postgresql://" + dbHost + ":5432/" + dbName);
+config.setUsername(dbAadPrincipal);  // = Application (Client) ID
+config.setPassword(token);            // Token as password
+config.addDataSourceProperty("sslmode", "require");
+
+DataSource dataSource = new HikariDataSource(config);
+```
+
+> **Token Renewal**: Tokens expire after ~1 hour. Your connection pool should refresh tokens before expiry. See the [nodejs-example/src/services/postgres.ts](nodejs-example/src/services/postgres.ts) or [java-example/.../PostgresDataSourceConfig.java](java-example/src/main/java/com/example/diyconnector/config/PostgresDataSourceConfig.java) for patterns that handle automatic token refresh.
+
 ### 3. Azure Storage with RBAC
 
 No secrets needed — use `DefaultAzureCredential` with RBAC:
+
+**Node.js:**
 
 ```typescript
 import { BlobServiceClient } from "@azure/storage-blob";
@@ -167,6 +201,21 @@ const blobService = new BlobServiceClient(
   `https://${process.env.STORAGE_ACCOUNT}.blob.core.windows.net`,
   credential
 );
+```
+
+**Java:**
+
+```java
+import com.azure.identity.DefaultAzureCredentialBuilder;
+import com.azure.storage.blob.BlobServiceClient;
+import com.azure.storage.blob.BlobServiceClientBuilder;
+
+TokenCredential credential = new DefaultAzureCredentialBuilder().build();
+
+BlobServiceClient blobServiceClient = new BlobServiceClientBuilder()
+    .endpoint("https://" + storageAccountName + ".blob.core.windows.net")
+    .credential(credential)
+    .buildClient();
 ```
 
 Required role: `Storage Blob Data Contributor` or `Storage Blob Data Reader`
@@ -270,7 +319,9 @@ az identity show --name my-identity --resource-group my-rg --query clientId -o t
 
 **Problem**: Connections fail after ~1 hour
 
-**Solution**: Tokens expire. Your connection pool should refresh tokens before expiry. See [nodejs-example/src/services/postgres.ts](nodejs-example/src/services/postgres.ts) for a pattern that handles this.
+**Solution**: Tokens expire. Your connection pool should refresh tokens before expiry. See:
+- **Node.js**: [nodejs-example/src/services/postgres.ts](nodejs-example/src/services/postgres.ts)
+- **Java**: [java-example/.../PostgresDataSourceConfig.java](java-example/src/main/java/com/example/diyconnector/config/PostgresDataSourceConfig.java)
 
 ### 4. IaC Drift with Service Connector
 

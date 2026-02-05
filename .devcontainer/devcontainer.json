@@ -12,6 +12,10 @@
     "ghcr.io/devcontainers/features/node:1": {
       "version": "20"
     },
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "17",
+      "installMaven": true
+    },
     "ghcr.io/devcontainers/features/docker-in-docker:2": {
       "version": "latest"
     }
@@ -26,7 +30,10 @@
         "esbenp.prettier-vscode",
         "ms-vscode.azure-account",
         "ms-azuretools.vscode-azurestorage",
-        "ckolkman.vscode-postgres"
+        "ckolkman.vscode-postgres",
+        "vscjava.vscode-java-pack",
+        "vscjava.vscode-spring-boot-dashboard",
+        "vmware.vscode-boot-dev-pack"
       ],
       "settings": {
         "editor.formatOnSave": true,
@@ -34,12 +41,15 @@
         "editor.codeActionsOnSave": {
           "source.fixAll.eslint": "explicit"
         },
-        "typescript.preferences.importModuleSpecifier": "relative"
+        "typescript.preferences.importModuleSpecifier": "relative",
+        "[java]": {
+          "editor.defaultFormatter": "redhat.java"
+        }
       }
     }
   },
-  "forwardPorts": [3000, 5432],
-  "postCreateCommand": "cd nodejs-example && npm install",
+  "forwardPorts": [3000, 8080, 5432],
+  "postCreateCommand": "cd nodejs-example && npm install && cd ../java-example && mvn dependency:go-offline -B",
   "remoteEnv": {
     "NODE_ENV": "development"
   },
